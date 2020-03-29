@@ -39,3 +39,31 @@ The `bind` dict is a mapping of desired variable names (key) and a way to calcul
 + If the value is a callable `get_value_to_bind`, then `get_value_to_bind(o)` will be the value that can be bound using a `with` block.
 + If the value is a string `s`, the value to bind will roughly be `eval(s)`. Please avoid using this functionality.
 + If the value is `None` (or anything else), the attribute object `o` itself will be bound to the variable name (later). *Convention*: Please use `None`.
+
+This is fairly abstract. Consider
+```py
+m = p.match(list)
+```
+All tests pass and m is an `ObjectPatternMatch` object (not `None`). Let's have a look at `m.bound`:
+```
+{'obj_type': type,
+ 'obj_type_str': "<class 'type'>",
+ 'docstring': 'Built-in mutable sequence.\n\nIf no argument is given, the constructor creates a new empty list.\nThe argument must be an iterable if specified.'}
+```
+Compare that with `list.__class__`, `str(list.__class__)` and `list.__doc__`, respectively:
+```
+type
+"<class 'type'>"
+'Built-in mutable sequence.\n\nIf no argument is given, the constructor creates a new empty list.\nThe argument must be an iterable if specified.'
+```
+See? If we now do
+```py
+with m:
+    print(obj_type)
+    print(docstring)
+```
+obj_type and docstring can be used as usual. Note that we never explicitly defined them. The values were bound when entering the `with` block and they will be removed or restored to the values they might have had before when leaving the `with` block.
+
+The exact behaviour is configurable using the `config` dict passed to `ObjectPattern.__init__`. See `pyopm.core.CONFIG` for the default configuration.
+
+***Warning:*** The default configuration `pyopm.core.CONFIG` might change with upcoming releases!
